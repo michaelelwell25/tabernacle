@@ -178,8 +178,10 @@ def _build_league_data(league):
                 player_week_stats[pid]['wins'] += 1  # bye = win
             elif a.placement == 1:
                 player_week_stats[pid]['wins'] += 1
-            elif a.placement is None:
-                player_week_stats[pid]['draws'] += 1  # draw: points earned, no placement
+            elif a.placement is None and (a.points_earned or 0) > 0:
+                # Draw: no placement but nonzero points. Commander losers also
+                # have placement None (results.py) but earn 0.
+                player_week_stats[pid]['draws'] += 1
             else:
                 player_week_stats[pid]['losses'] += 1
 
