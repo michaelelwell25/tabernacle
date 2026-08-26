@@ -356,6 +356,8 @@ def _cmd_points(league, interaction):
 
     parts = [f"{s['wins']} pod win{'s' if s['wins'] != 1 else ''} ({s['wins'] * 5} pts)",
              f"{s['checkins']} check-in{'s' if s['checkins'] != 1 else ''} ({s['checkins']} pt{'s' if s['checkins'] != 1 else ''})"]
+    if s['draws']:
+        parts.insert(1, f"{s['draws']} draw{'s' if s['draws'] != 1 else ''} ({s['draws']} pt{'s' if s['draws'] != 1 else ''})")
     if s['late_join_pts']:
         parts.append(f"late-join bonus ({s['late_join_pts']} pts)")
     return _reply(f"🏆 **{lp.name}** — **{s['league_points']} league points**, "
@@ -372,8 +374,9 @@ def _cmd_standings(league, interaction):
     lines = []
     for s in standings[:10]:
         rank = medals.get(s['rank'], f"{s['rank']}.")
+        record = f"{s['wins']}W" + (f" {s['draws']}D" if s['draws'] else '')
         lines.append(f"{rank} **{s['league_player'].name}** — {s['league_points']} pts "
-                     f"({s['wins']}W, {s['checkins']} week{'s' if s['checkins'] != 1 else ''})")
+                     f"({record}, {s['checkins']} week{'s' if s['checkins'] != 1 else ''})")
     title = f'**{league.name} Standings**'
     if len(standings) > 10:
         title += f' (top 10 of {len(standings)})'

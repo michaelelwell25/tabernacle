@@ -122,7 +122,7 @@
           <td>{{ s.rank }}</td>
           <td><a href="{{ url_for('league.player_detail', league_id=league.id, lp_id=s.league_player.id) }}">{{ s.league_player.name }}</a></td>
           <td><strong>{{ s.league_points }}</strong>{% if s.late_join_pts > 0 %} <span class="text-secondary text-xs">(+{{ s.late_join_pts }} late)</span>{% endif %}</td>
-          <td>{{ s.wins }}-{{ s.losses }}</td>
+          <td>{{ s.wins }}-{{ s.losses }}-{{ s.draws }}</td>
           <td>{{ "%.1f"|format(s.win_pct * 100) }}%</td>
           <td>{{ "%.1f"|format(s.opp_win_pct * 100) }}%</td>
           <td>{{ s.weeks_played }}</td>

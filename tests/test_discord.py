@@ -309,6 +309,28 @@ def test_standings_new_formula(league):
     assert all(s['league_points'] == 1 for s in standings[1:])  # check-in only
 
 
+def test_standings_draw_scores_a_point(league):
+    from app.services.league_service import calculate_league_standings
+    t = create_week_tournament(league, 1)
+    for uid in ['1', '2', '3', '4']:
+        handle_interaction(interaction('checkin', user_id=uid, username=f'P{uid}'))
+    t.status = 'active'
+    db.session.commit()
+    round_obj = generate_swiss_pairings(t.id, 1)
+    for pod in round_obj.pods:
+        for a in pod.assignments:
+            a.placement = None
+            a.points_earned = t.draw_points
+    t.status = 'completed'
+    db.session.commit()
+
+    standings = calculate_league_standings(league)
+    for s in standings:
+        assert s['draws'] == 1
+        assert s['wins'] == 0 and s['losses'] == 0
+        assert s['league_points'] == 2  # 1 draw + 1 check-in
+
+
 def test_standings_command(league):
     resp = handle_interaction(interaction('standings'))
     assert 'No standings yet' in content(resp)

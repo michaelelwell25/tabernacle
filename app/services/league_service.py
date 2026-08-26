@@ -138,9 +138,10 @@ def _build_league_data(league):
             'league_player': lp,
             'wins': 0,
             'losses': 0,
+            'draws': 0,
             'checkins': len(lp_to_links.get(lp.id, [])),
             'weeks_played': 0,
-            'weekly': {},  # week_number -> {wins, losses, commander}
+            'weekly': {},  # week_number -> {wins, losses, draws, commander}
             'opponent_lp_ids': [],  # all opponents faced (as league_player_ids)
         }
 
@@ -170,13 +171,15 @@ def _build_league_data(league):
         for a in assignments:
             pid = a.player_id
             if pid not in player_week_stats:
-                player_week_stats[pid] = {'wins': 0, 'losses': 0}
+                player_week_stats[pid] = {'wins': 0, 'losses': 0, 'draws': 0}
 
             pod = Pod.query.get(a.pod_id)
             if pod.is_bye:
                 player_week_stats[pid]['wins'] += 1  # bye = win
             elif a.placement == 1:
                 player_week_stats[pid]['wins'] += 1
+            elif a.placement is None:
+                player_week_stats[pid]['draws'] += 1  # draw: points earned, no placement
             else:
                 player_week_stats[pid]['losses'] += 1
 
@@ -186,12 +189,14 @@ def _build_league_data(league):
             if lp_id and lp_id in lp_stats:
                 lp_stats[lp_id]['wins'] += stats['wins']
                 lp_stats[lp_id]['losses'] += stats['losses']
+                lp_stats[lp_id]['draws'] += stats['draws']
                 lp_stats[lp_id]['weeks_played'] += 1
 
                 player_obj = player_map.get(pid)
                 lp_stats[lp_id]['weekly'][t.week_number] = {
                     'wins': stats['wins'],
                     'losses': stats['losses'],
+                    'draws': stats['draws'],
                     'commander': player_obj.commander if player_obj else None,
                     'tournament_id': t.id,
                 }
@@ -222,13 +227,13 @@ def calculate_league_standings(league):
     # Compute win% for each league player
     win_pcts = {}
     for lp_id, stats in lp_stats.items():
-        total = stats['wins'] + stats['losses']
+        total = stats['wins'] + stats['losses'] + stats['draws']
         win_pcts[lp_id] = stats['wins'] / total if total > 0 else 0.0
 
     standings = []
     for lp_id, stats in lp_stats.items():
         lp = stats['league_player']
-        total_matches = stats['wins'] + stats['losses']
+        total_matches = stats['wins'] + stats['losses'] + stats['draws']
         win_pct = win_pcts[lp_id]
 
         # Opponent win%: average win% of all opponents faced
@@ -241,14 +246,15 @@ def calculate_league_standings(league):
         # Late-join bonus points
         late_join_pts = max(0, lp.joined_week - 1)
 
-        # League points: 5 per pod win, 1 per weekly check-in + late-join bonus
-        league_pts = (stats['wins'] * 5) + stats['checkins'] + late_join_pts
+        # League points: 5 per pod win, 1 per draw, 1 per weekly check-in + late-join bonus
+        league_pts = (stats['wins'] * 5) + stats['draws'] + stats['checkins'] + late_join_pts
 
         standings.append({
             'league_player': lp,
             'league_points': league_pts,
             'wins': stats['wins'],
             'losses': stats['losses'],
+            'draws': stats['draws'],
             'checkins': stats['checkins'],
             'total_matches': total_matches,
             'win_pct': win_pct,
@@ -280,7 +286,8 @@ def get_week_recap(league, week_number):
                 'name': s['league_player'].name,
                 'week_wins': week_data['wins'],
                 'week_losses': week_data['losses'],
-                'week_pts': (week_data['wins'] * 5) + 1,  # 5 per pod win + check-in point
+                'week_draws': week_data['draws'],
+                'week_pts': (week_data['wins'] * 5) + week_data['draws'] + 1,  # 5/win + 1/draw + check-in point
                 'commander': week_data['commander'],
                 'league_rank': s['rank'],
                 'league_points': s['league_points'],

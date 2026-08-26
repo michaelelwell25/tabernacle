@@ -26,6 +26,7 @@
           <th>Commander</th>
           <th>W</th>
           <th>L</th>
+          <th>D</th>
           <th>Week Pts</th>
         </tr>
       </thead>
@@ -36,6 +37,7 @@
           <td>{{ r.commander or '&mdash;' }}</td>
           <td>{{ r.week_wins }}</td>
           <td>{{ r.week_losses }}</td>
+          <td>{{ r.week_draws }}</td>
           <td><strong>{{ r.week_pts }}</strong></td>
         </tr>
         {% endfor %}
@@ -67,7 +69,7 @@
           <td>{{ s.rank }}</td>
           <td>{{ s.league_player.name }}</td>
           <td><strong>{{ s.league_points }}</strong></td>
-          <td>{{ s.wins }}-{{ s.losses }}</td>
+          <td>{{ s.wins }}-{{ s.losses }}-{{ s.draws }}</td>
           <td>{{ "%.1f"|format(s.win_pct * 100) }}%</td>
           <td>{{ "%.1f"|format(s.opp_win_pct * 100) }}%</td>
         </tr>

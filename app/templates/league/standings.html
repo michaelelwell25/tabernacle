@@ -36,7 +36,7 @@
         <td>{{ s.rank }}</td>
         <td><a href="{{ url_for('league.player_detail', league_id=league.id, lp_id=s.league_player.id) }}">{{ s.league_player.name }}</a></td>
         <td><strong>{{ s.league_points }}</strong></td>
-        <td>{{ s.wins }}-{{ s.losses }}</td>
+        <td>{{ s.wins }}-{{ s.losses }}-{{ s.draws }}</td>
         <td>{{ "%.1f"|format(s.win_pct * 100) }}%</td>
         <td>{{ "%.1f"|format(s.opp_win_pct * 100) }}%</td>
         <td>{{ s.weeks_played }}</td>
@@ -55,6 +55,7 @@
                   <th>Commander</th>
                   <th>W</th>
                   <th>L</th>
+                  <th>D</th>
                   <th>Pts Earned</th>
                 </tr>
               </thead>
@@ -66,12 +67,13 @@
                   <td>{{ s.weekly[wk].commander or '&mdash;' }}</td>
                   <td>{{ s.weekly[wk].wins }}</td>
                   <td>{{ s.weekly[wk].losses }}</td>
-                  <td>{{ s.weekly[wk].wins * 2 + s.weekly[wk].losses }}</td>
+                  <td>{{ s.weekly[wk].draws }}</td>
+                  <td>{{ s.weekly[wk].wins * 5 + s.weekly[wk].draws + 1 }}</td>
                 </tr>
                 {% else %}
                 <tr class="text-secondary">
                   <td>{{ wk }}</td>
-                  <td colspan="4">{% if wk < s.joined_week %}Not joined{% else %}Did not play{% endif %}</td>
+                  <td colspan="5">{% if wk < s.joined_week %}Not joined{% else %}Did not play{% endif %}</td>
                 </tr>
                 {% endif %}
                 {% endfor %}
