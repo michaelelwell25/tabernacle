@@ -11,7 +11,10 @@
 </div>
 
 <div class="page-header">
-  <h1>League Standings</h1>
+  <div>
+    <h1>Standings</h1>
+    <p class="text-secondary mt-1">{{ league.name }} · 3 points a win, 1 a check-in · ties go to more wins</p>
+  </div>
 </div>
 
 {% if standings %}
@@ -21,42 +24,40 @@
       <tr>
         <th>#</th>
         <th>Player</th>
-        <th>Points</th>
-        <th>Record</th>
-        <th>Win%</th>
-        <th>OW%</th>
-        <th>Weeks</th>
+        <th class="num">Points</th>
+        <th class="num">W–L–D</th>
+        <th class="num">Win %</th>
+        <th class="num">Opp. win %</th>
+        <th class="num">Weeks</th>
         <th>Joined</th>
-        <th>Late Bonus</th>
       </tr>
     </thead>
     <tbody>
       {% for s in standings %}
       <tr>
-        <td>{{ s.rank }}</td>
-        <td><a href="{{ url_for('league.player_detail', league_id=league.id, lp_id=s.league_player.id) }}">{{ s.league_player.name }}</a></td>
-        <td><strong>{{ s.league_points }}</strong></td>
-        <td>{{ s.wins }}-{{ s.losses }}-{{ s.draws }}</td>
-        <td>{{ "%.1f"|format(s.win_pct * 100) }}%</td>
-        <td>{{ "%.1f"|format(s.opp_win_pct * 100) }}%</td>
-        <td>{{ s.weeks_played }}</td>
+        <td class="text-muted">{{ s.rank }}</td>
+        <td><a href="{{ url_for('league.player_detail', league_id=league.id, lp_id=s.league_player.id) }}">{{ s.league_player.name }}</a>{% if s.late_join_pts > 0 %}<span class="late-tag">+{{ s.late_join_pts }} late</span>{% endif %}</td>
+        <td class="num {{ 'lead' if loop.first else 'strong' }}">{{ s.league_points }}</td>
+        <td class="num">{{ s.wins }}–{{ s.losses }}–{{ s.draws }}</td>
+        <td class="num">{{ "%.0f"|format(s.win_pct * 100) }}%</td>
+        <td class="num">{{ "%.0f"|format(s.opp_win_pct * 100) }}%</td>
+        <td class="num">{{ s.weeks_played }}</td>
         <td>Week {{ s.joined_week }}</td>
-        <td>{% if s.late_join_pts > 0 %}+{{ s.late_join_pts }}{% else %}&mdash;{% endif %}</td>
       </tr>
 
       <!-- Expandable week-by-week breakdown -->
       <tr class="detail-row" style="display: none;" id="detail-{{ s.league_player.id }}">
-        <td colspan="9">
+        <td colspan="8">
           <div class="detail-content">
             <table class="data-table data-table-nested">
               <thead>
                 <tr>
                   <th>Week</th>
                   <th>Commander</th>
-                  <th>W</th>
-                  <th>L</th>
-                  <th>D</th>
-                  <th>Pts Earned</th>
+                  <th class="num">W</th>
+                  <th class="num">L</th>
+                  <th class="num">D</th>
+                  <th class="num">Points</th>
                 </tr>
               </thead>
               <tbody>
@@ -65,10 +66,10 @@
                 <tr>
                   <td>{{ wk }}</td>
                   <td>{{ s.weekly[wk].commander or '&mdash;' }}</td>
-                  <td>{{ s.weekly[wk].wins }}</td>
-                  <td>{{ s.weekly[wk].losses }}</td>
-                  <td>{{ s.weekly[wk].draws }}</td>
-                  <td>{{ s.weekly[wk].pts }}</td>
+                  <td class="num">{{ s.weekly[wk].wins }}</td>
+                  <td class="num">{{ s.weekly[wk].losses }}</td>
+                  <td class="num">{{ s.weekly[wk].draws }}</td>
+                  <td class="num strong">{{ s.weekly[wk].pts }}</td>
                 </tr>
                 {% else %}
                 <tr class="text-secondary">

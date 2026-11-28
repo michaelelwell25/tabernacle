@@ -77,7 +77,7 @@
     <div class="pod-header">
       <span>Table {{ pod.table_number }}</span>
       {% if pod.is_bye %}
-      <span class="badge badge-gold">BYE</span>
+      <span class="badge badge-gray">Bye</span>
       {% elif pod.status == 'completed' %}
       <span class="badge badge-green">Done</span>
       <button type="button" class="btn-clear" title="Clear result" onclick="fetch('{{ url_for('results.clear_pod_result', pod_id=pod.id) }}',{method:'POST'}).then(()=>location.reload())">&#x21ba;</button>
@@ -94,7 +94,7 @@
             <span class="commander-tag">{{ pp.player.commander }}</span>
             {% endif %}
           </div>
-          <span class="text-accent bye-pts">+{{ tournament.bye_points }} pts</span>
+          <span class="text-secondary bye-pts">Counts as a win</span>
         </div>
         {% endfor %}
       {% elif tournament.is_constructed() %}
@@ -110,7 +110,7 @@
               {% endif %}
             </div>
             {% if pp.placement == 1 %}
-            <span class="badge badge-green text-xs">WINNER {{ pp.game_wins }}-{{ pp.game_losses }}</span>
+            <span class="won-tag">Won {{ pp.game_wins }}–{{ pp.game_losses }}</span>
             {% endif %}
           </div>
         </div>
@@ -150,12 +150,13 @@
             <div class="player-info">
               <input type="radio" name="result_{{ pod.id }}" value="{{ pp.player_id }}"
                 {{ 'checked' if pp.placement == 1 }}>
+              <span class="seat" title="Seat {{ pp.seat_position }}">{{ pp.seat_position }}</span>
               <span>{{ pp.player.name }}</span>
               {% if pp.player.commander %}
               <span class="commander-tag">{{ pp.player.commander }}</span>
               {% endif %}
             </div>
-            <span class="pick-label badge badge-green text-xs">WINNER</span>
+            <span class="pick-label won-tag">Won</span>
           </label>
         </div>
         {% endfor %}
@@ -163,9 +164,9 @@
           <div class="player-info">
             <input type="radio" name="result_{{ pod.id }}" value="draw"
               {{ 'checked' if pod.status == "completed" and not pod.assignments.filter_by(placement=1).first() }}>
-            <span class="text-warning font-bold">Draw</span>
+            <span class="text-secondary">Draw</span>
           </div>
-          <span class="pick-label badge badge-gray text-xs">{% if tournament.seat_scoring %}by seat{% else %}{{ tournament.draw_points }} pts each{% endif %}</span>
+          <span class="pick-label text-muted text-xs">{% if tournament.seat_scoring %}By seat{% else %}{{ tournament.draw_points }} {{ 'pt' if tournament.draw_points == 1 else 'pts' }} each{% endif %}</span>
         </label>
       {% endif %}
     </div>
@@ -176,30 +177,30 @@
 {% if tournament.status in ('active', 'playoffs') %}
 <div class="section mt-2">
   <div class="btn-group">
-    <button type="submit" class="btn btn-primary btn-lg">Save Results</button>
+    <button type="submit" class="btn {{ 'btn-secondary' if is_latest_round and tournament.status == 'active' else 'btn-primary' }}">Save results</button>
     {% if is_latest_round and tournament.status == 'active' %}
-    <a href="#" onclick="event.preventDefault();document.getElementById('resultsForm').action='{{ url_for('results.submit_and_next', round_id=round.id) }}';document.getElementById('resultsForm').submit();" class="btn btn-primary">Save &amp; Generate Next Round</a>
+    <a href="#" onclick="event.preventDefault();document.getElementById('resultsForm').action='{{ url_for('results.submit_and_next', round_id=round.id) }}';document.getElementById('resultsForm').submit();" class="btn btn-primary">Save and start next round</a>
     {% endif %}
-    <a href="{{ url_for('round.print_slips', round_id=round.id) }}" class="btn btn-outline" target="_blank">Print Slips</a>
-    <button type="button" class="btn btn-outline" onclick="window.open('{{ url_for('round.tv_display', round_id=round.id) }}','TabernacleTV','width=1920,height=1080')">TV Display</button>
+    <a href="{{ url_for('round.print_slips', round_id=round.id) }}" class="btn btn-outline" target="_blank">Print slips</a>
+    <button type="button" class="btn btn-outline" onclick="window.open('{{ url_for('round.tv_display', round_id=round.id) }}','TabernacleTV','width=1920,height=1080')">TV display</button>
     <a href="{{ url_for('standings.view_standings', tournament_id=tournament.id) }}" class="btn btn-secondary">Standings</a>
     {% if tournament.league %}
     <button type="button" class="btn btn-outline" id="announceBtn"
             onclick="this.disabled=true;fetch('{{ url_for('round.announce_pairings', round_id=round.id) }}',{method:'POST'}).then(()=>location.reload())">Post to Discord</button>
     {% endif %}
-    <button type="button" class="btn btn-outline" id="editBtn" onclick="toggleSwapMode()">Edit Pairings</button>
+    <button type="button" class="btn btn-outline" id="editBtn" onclick="toggleSwapMode()">Edit pairings</button>
   </div>
 </div>
 {% elif tournament.status == 'completed' %}
 <div class="section mt-2">
   <div class="correction-banner">
-    <span>&#9888; Tournament is complete. Changes here correct the record{% if tournament.league %} and immediately recalculate league standings{% endif %}.</span>
+    <span>This tournament is complete. Changes here correct the record{% if tournament.league %} and immediately recalculate league standings{% endif %}.</span>
   </div>
   <div class="btn-group">
-    <button type="submit" class="btn btn-warning btn-lg">Save Corrected Results</button>
+    <button type="submit" class="btn btn-primary">Save corrections</button>
     <a href="{{ url_for('standings.view_standings', tournament_id=tournament.id) }}" class="btn btn-secondary">Standings</a>
     {% if tournament.league %}
-    <a href="{{ url_for('league.standings', league_id=tournament.league_id) }}" class="btn btn-secondary">League Standings</a>
+    <a href="{{ url_for('league.standings', league_id=tournament.league_id) }}" class="btn btn-secondary">League standings</a>
     {% endif %}
   </div>
 </div>
@@ -208,7 +209,7 @@
 
 {% if is_latest_round and tournament.status == 'active' %}
 <div class="section mt-3">
-  <button class="btn btn-danger btn-sm" onclick="document.getElementById('deleteRoundConfirm').classList.add('open')">Delete Round</button>
+  <button class="btn btn-danger btn-sm" onclick="document.getElementById('deleteRoundConfirm').classList.add('open')">Delete round</button>
 </div>
 
 <div class="confirm-overlay" id="deleteRoundConfirm">

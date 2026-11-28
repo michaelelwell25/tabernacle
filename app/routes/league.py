@@ -72,6 +72,7 @@ def dashboard(league_id):
     from app.services.discord_service import bot_invite_url
     return render_template('league/dashboard.html', league=league, weeks=weeks,
                            standings=standings[:10], roster_count=roster_count,
+                           played_count=sum(1 for s in standings if s['weeks_played']),
                            discord_invite_url=bot_invite_url())
 
 

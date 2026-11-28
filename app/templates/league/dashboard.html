@@ -23,30 +23,41 @@
   </div>
 </div>
 
-<!-- Stats -->
-<div class="stats-row">
+<!-- Stats: label, figure, what it compares to -->
+{% set done = weeks|selectattr('status', 'eq', 'completed')|list|length %}
+{% set next_week = weeks|selectattr('status', 'ne', 'completed')|first %}
+{% set leader = standings[0] if standings and standings[0].weeks_played else None %}
+<div class="stats-row stats-row-lead">
   <div class="stat-card">
-    <div class="stat-value">{{ roster_count }}</div>
+    <div class="stat-label">Leader</div>
+    {% if leader %}
+    <div class="stat-value name">{{ leader.league_player.name }}</div>
+    <div class="stat-sub"><em>{{ leader.league_points }} points</em>{% if standings|length > 1 %}, {{ leader.league_points - standings[1].league_points }} ahead of {{ standings[1].league_player.name }}{% endif %}</div>
+    {% else %}
+    <div class="stat-value name text-muted">No games yet</div>
+    <div class="stat-sub">Standings start after week 1</div>
+    {% endif %}
+  </div>
+  <div class="stat-card">
     <div class="stat-label">Players</div>
+    <div class="stat-value">{{ roster_count }}</div>
+    <div class="stat-sub">{{ played_count }} have played at least one week</div>
   </div>
   <div class="stat-card">
-    <div class="stat-value">{{ weeks|selectattr('status', 'ne', 'not_created')|list|length }} / {{ league.num_weeks }}</div>
-    <div class="stat-label">Weeks Created</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-value">{{ weeks|selectattr('status', 'eq', 'completed')|list|length }}</div>
-    <div class="stat-label">Weeks Completed</div>
+    <div class="stat-label">Weeks played</div>
+    <div class="stat-value">{{ done }}<span class="of"> / {{ league.num_weeks }}</span></div>
+    <div class="stat-sub">{% if next_week %}Week {{ next_week.number }} is next{% else %}Season complete{% endif %}</div>
   </div>
 </div>
 
 <!-- Quick Actions -->
 <div class="section">
   <div class="btn-group">
-    <a href="{{ url_for('league.standings', league_id=league.id) }}" class="btn btn-primary">Full Standings</a>
+    <a href="{{ url_for('league.standings', league_id=league.id) }}" class="btn btn-primary">Full standings</a>
     <a href="{{ url_for('league.roster', league_id=league.id) }}" class="btn btn-secondary">Roster ({{ roster_count }})</a>
     {% if league.status == 'active' %}
     <form method="POST" action="{{ url_for('league.complete_league', league_id=league.id) }}" class="inline-form">
-      <button type="submit" class="btn btn-outline">Complete League</button>
+      <button type="submit" class="btn btn-outline">Complete league</button>
     </form>
     {% endif %}
   </div>
@@ -72,7 +83,7 @@
     <p class="text-secondary mb-2">Players can <code>/signup</code> and <code>/checkin</code> in the linked channel. Pairings post there automatically when a round is generated.</p>
     <div class="btn-group">
       <form method="POST" action="{{ url_for('league.discord_test', league_id=league.id) }}" class="inline-form">
-        <button type="submit" class="btn btn-secondary btn-sm">Send Test Message</button>
+        <button type="submit" class="btn btn-secondary btn-sm">Send test message</button>
       </form>
       <form method="POST" action="{{ url_for('league.discord_settings', league_id=league.id) }}" class="inline-form">
         <input type="hidden" name="action" value="unlink">
@@ -87,12 +98,12 @@
       (right-click the channel in Discord &rarr; Copy Channel ID).
     </p>
     <div class="btn-group mb-2">
-      <a href="{{ discord_invite_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Add Bot to Your Server</a>
+      <a href="{{ discord_invite_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Add bot to your server</a>
     </div>
     <form method="POST" action="{{ url_for('league.discord_settings', league_id=league.id) }}" class="form-row">
       <input type="text" name="channel_id" class="form-control" placeholder="Commands channel ID" inputmode="numeric">
       <input type="text" name="pairings_channel_id" class="form-control" placeholder="Pairings channel ID (optional)" inputmode="numeric">
-      <button type="submit" class="btn btn-primary">Link Channel</button>
+      <button type="submit" class="btn btn-primary">Link channel</button>
     </form>
     {% endif %}
   </div>
@@ -102,30 +113,30 @@
 <!-- Top Standings -->
 {% if standings %}
 <div class="section">
-  <div class="section-title">Standings{% if standings|length > 10 %} (Top 10){% endif %}</div>
+  <div class="section-title">Standings <span class="text-muted text-sm" style="font-weight:400">· ties go to more wins</span></div>
   <div class="table-wrap">
     <table class="data-table">
       <thead>
         <tr>
           <th>#</th>
           <th>Player</th>
-          <th>Points</th>
-          <th>Record</th>
-          <th>Win%</th>
-          <th>OW%</th>
-          <th>Weeks</th>
+          <th class="num">Points</th>
+          <th class="num">W–L–D</th>
+          <th class="num">Win %</th>
+          <th class="num">Opp. win %</th>
+          <th class="num">Weeks</th>
         </tr>
       </thead>
       <tbody>
         {% for s in standings %}
         <tr>
-          <td>{{ s.rank }}</td>
-          <td><a href="{{ url_for('league.player_detail', league_id=league.id, lp_id=s.league_player.id) }}">{{ s.league_player.name }}</a></td>
-          <td><strong>{{ s.league_points }}</strong>{% if s.late_join_pts > 0 %} <span class="text-secondary text-xs">(+{{ s.late_join_pts }} late)</span>{% endif %}</td>
-          <td>{{ s.wins }}-{{ s.losses }}-{{ s.draws }}</td>
-          <td>{{ "%.1f"|format(s.win_pct * 100) }}%</td>
-          <td>{{ "%.1f"|format(s.opp_win_pct * 100) }}%</td>
-          <td>{{ s.weeks_played }}</td>
+          <td class="text-muted">{{ s.rank }}</td>
+          <td><a href="{{ url_for('league.player_detail', league_id=league.id, lp_id=s.league_player.id) }}">{{ s.league_player.name }}</a>{% if s.late_join_pts > 0 %}<span class="late-tag">+{{ s.late_join_pts }} late</span>{% endif %}</td>
+          <td class="num {{ 'lead' if loop.first else 'strong' }}">{{ s.league_points }}</td>
+          <td class="num">{{ s.wins }}–{{ s.losses }}–{{ s.draws }}</td>
+          <td class="num">{{ "%.0f"|format(s.win_pct * 100) }}%</td>
+          <td class="num">{{ "%.0f"|format(s.opp_win_pct * 100) }}%</td>
+          <td class="num">{{ s.weeks_played }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -142,7 +153,7 @@
     <div class="round-info">
       <span class="round-number">Week {{ w.number }}</span>
       {% if w.status == 'not_created' %}
-      <span class="badge badge-gray">Not Created</span>
+      <span class="badge badge-gray">Not created</span>
       {% elif w.status == 'registration' %}
       <span class="badge badge-blue">Registration</span>
       {% elif w.status == 'active' %}
@@ -157,12 +168,12 @@
     <div class="btn-group">
       {% if w.status == 'not_created' and league.status == 'active' %}
       <form method="POST" action="{{ url_for('league.create_week', league_id=league.id, week_number=w.number) }}" class="inline-form">
-        <button type="submit" class="btn btn-primary btn-sm">Create</button>
+        <button type="submit" class="btn {{ 'btn-primary' if next_week and w.number == next_week.number else 'btn-outline' }} btn-sm">Create</button>
       </form>
       {% elif w.tournament %}
       <a href="{{ url_for('league.view_week', league_id=league.id, week_number=w.number) }}" class="btn btn-outline btn-sm">Dashboard</a>
       {% if w.status in ('registration', 'active') or w.unlinked %}
-      <a href="{{ url_for('league.add_players', league_id=league.id, week_number=w.number) }}" class="btn btn-outline btn-sm">{% if w.unlinked %}Fix Links{% elif w.status == 'active' %}Add Late{% else %}Players{% endif %}</a>
+      <a href="{{ url_for('league.add_players', league_id=league.id, week_number=w.number) }}" class="btn btn-outline btn-sm">{% if w.unlinked %}Fix links{% elif w.status == 'active' %}Add late players{% else %}Players{% endif %}</a>
       {% endif %}
       {% if w.status == 'completed' %}
       <a href="{{ url_for('league.week_recap', league_id=league.id, week_number=w.number) }}" class="btn btn-outline btn-sm">Recap</a>
@@ -175,17 +186,17 @@
 
 <!-- Danger Zone -->
 <div class="section mt-3">
-  <div class="section-title text-danger">Danger Zone</div>
-  <button class="btn btn-danger btn-sm" onclick="document.getElementById('deleteConfirm').classList.add('open')">Delete League</button>
+  <div class="section-title text-danger">Danger zone</div>
+  <button class="btn btn-danger btn-sm" onclick="document.getElementById('deleteConfirm').classList.add('open')">Delete league</button>
 </div>
 
 <div class="confirm-overlay" id="deleteConfirm">
   <div class="confirm-dialog">
-    <h3>Delete League?</h3>
+    <h3>Delete this league?</h3>
     <p>This will permanently delete <strong>{{ league.name }}</strong> and all league data (roster, standings). Weekly tournaments will remain but be unlinked. This cannot be undone.</p>
     <div class="confirm-actions">
       <form method="POST" action="{{ url_for('league.delete_league', league_id=league.id) }}">
-        <button type="submit" class="btn btn-danger">Yes, Delete</button>
+        <button type="submit" class="btn btn-danger">Delete league</button>
       </form>
       <button class="btn btn-secondary" onclick="document.getElementById('deleteConfirm').classList.remove('open')">Cancel</button>
     </div>

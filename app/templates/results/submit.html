@@ -70,14 +70,14 @@
           <input type="radio" name="result_{{ pod.id }}" value="{{ pp.player_id }}"
             {{ 'checked' if pp.placement == 1 }} required>
           <span class="result-option-name">{{ pp.player.name }}</span>
-          <span class="badge badge-green text-xs">WINNER</span>
+          <span class="won-tag">Won</span>
         </label>
         {% endfor %}
         <label class="result-option draw-pick">
           <input type="radio" name="result_{{ pod.id }}" value="draw"
             {{ 'checked' if pod.status == "completed" and not pod.assignments.filter_by(placement=1).first() }}>
-          <span class="result-option-name text-warning">Draw</span>
-          <span class="badge badge-gray text-xs">{{ tournament.draw_points }} pts each</span>
+          <span class="result-option-name text-secondary">Draw</span>
+          <span class="text-muted text-xs">{{ tournament.draw_points }} {{ 'pt' if tournament.draw_points == 1 else 'pts' }} each</span>
         </label>
       </div>
       {% endif %}
@@ -86,7 +86,7 @@
   {% endfor %}
 
   <div class="btn-group mt-2">
-    <button type="submit" class="btn btn-primary btn-lg">Submit All Results</button>
+    <button type="submit" class="btn btn-primary btn-lg">Submit all results</button>
     <a href="{{ url_for('round.view_round', round_id=round.id) }}" class="btn btn-outline">Cancel</a>
   </div>
 </form>

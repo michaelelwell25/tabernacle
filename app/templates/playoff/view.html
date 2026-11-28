@@ -77,7 +77,7 @@
         {% if pod.is_bye %}
         <span class="badge badge-gold">Advances</span>
         {% elif a.placement == 1 %}
-        <span class="badge badge-green">WINNER{% if tournament.is_constructed() and a.game_wins is not none %} {{ a.game_wins }}-{{ a.game_losses }}{% endif %}</span>
+        <span class="won-tag">Won{% if tournament.is_constructed() and a.game_wins is not none %} {{ a.game_wins }}–{{ a.game_losses }}{% endif %}</span>
         {% elif pod.is_complete() %}
         <span class="text-secondary text-xs">Eliminated</span>
         {% endif %}

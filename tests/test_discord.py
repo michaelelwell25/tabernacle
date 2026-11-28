@@ -158,13 +158,13 @@ def client(app, league):
 def test_dashboard_shows_discord_section(client, league, monkeypatch):
     monkeypatch.setenv('DISCORD_APP_ID', '12345')
     r = client.get(f'/leagues/{league.id}')
-    assert b'Add Bot to Your Server' not in r.data  # already linked in fixture
-    assert b'Send Test Message' in r.data
+    assert b'Add bot to your server' not in r.data  # already linked in fixture
+    assert b'Send test message' in r.data
 
     league.discord_channel_id = None
     db.session.commit()
     r = client.get(f'/leagues/{league.id}')
-    assert b'Add Bot to Your Server' in r.data
+    assert b'Add bot to your server' in r.data
     assert f'/link league_id:{league.id}'.encode() in r.data
 
 

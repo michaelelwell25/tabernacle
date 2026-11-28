@@ -65,7 +65,7 @@ with app.app_context():
     print('results route OK, round complete')
 
     r = client.get(f'/rounds/{rd.id}')
-    assert r.status_code == 200 and b'WINNER 2-1' in r.data
+    assert r.status_code == 200 and 'Won 2–1'.encode() in r.data
     print('round view shows scores OK')
 
     r = client.get(f'/standings/tournament/{t.id}')
