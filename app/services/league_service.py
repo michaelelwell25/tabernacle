@@ -11,6 +11,7 @@ from app.models.pairing_history import PairingHistory
 
 LEAGUE_WIN_POINTS = 3   # per pod win
 LEAGUE_DRAW_POINTS = 0  # per draw (check-in is always 1)
+LATE_JOIN_BONUS_CAP = 2  # max bonus points for joining after week 1
 
 
 def create_league(name, num_weeks, owner_id=None):
@@ -250,7 +251,7 @@ def calculate_league_standings(league):
             ow_pct = 0.0
 
         # Late-join bonus points
-        late_join_pts = max(0, lp.joined_week - 1)
+        late_join_pts = min(LATE_JOIN_BONUS_CAP, max(0, lp.joined_week - 1))
 
         # League points: wins + draws at league rates, 1 per weekly check-in + late-join bonus
         league_pts = (stats['wins'] * LEAGUE_WIN_POINTS) + (stats['draws'] * LEAGUE_DRAW_POINTS) \
@@ -272,7 +273,8 @@ def calculate_league_standings(league):
             'weekly': stats['weekly'],
         })
 
-    standings.sort(key=lambda x: (-x['league_points'], -x['win_pct'], -x['opp_win_pct']))
+    # Ties: more wins first (points earned by winning beat points from showing up), then win%, then OW%
+    standings.sort(key=lambda x: (-x['league_points'], -x['wins'], -x['win_pct'], -x['opp_win_pct']))
     for rank, s in enumerate(standings, 1):
         s['rank'] = rank
 

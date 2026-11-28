@@ -1,5 +1,6 @@
 import itertools
 import sys
+from collections import Counter
 from app import db
 from app.models.tournament import Tournament
 from app.models.player import Player
@@ -9,6 +10,7 @@ from app.models.pod_assignment import PodAssignment
 from app.models.pairing_history import PairingHistory
 from app.models.bye_history import ByeHistory
 from app.models.seat_history import SeatHistory
+from app.models.league_player_link import LeaguePlayerLink
 from app.services.standings_service import calculate_standings
 
 try:
@@ -127,7 +129,7 @@ def generate_swiss_pairings(tournament_id, round_number):
     elif len(pool) < 4:
         pod_assignments = [pool]
     else:
-        if not tournament.allow_byes and len(pool) % 4 != 0:
+        if len(pool) % 4 != 0:  # no byes allowed, or 3 left over (one 3-pod beats 3 byes)
             pod_assignments = _solve_with_short_pods(pool, tournament, points_map, rank_map, history, seat_avail)
             method = 'short-pods'
         else:
@@ -396,10 +398,11 @@ def assign_byes(sorted_players, tournament, round_number, points_map):
     if total < 4:
         return [], list(sorted_players)
 
-    if remainder == 0:
+    # Never more than 2 byes: with 3 left over, seat them as one 3-player pod.
+    if remainder in (0, 3):
         return [], list(sorted_players)
 
-    num_byes = remainder  # 1, 2, or 3 byes to make divisible by 4
+    num_byes = remainder  # 1 or 2 byes to make divisible by 4
 
     # Sort candidates: fewest byes first, then lowest points first
     candidates = sorted(
@@ -633,11 +636,43 @@ def _current_cycle_used(seat_list, pod_size):
     return used
 
 
-def _assign_seats(pod_players, seat_hist):
+def _league_seat_counts(tournament, player_ids):
+    """Seat counts from this league's OTHER weeks, keyed by this week's player_id.
+
+    Each week is its own tournament with its own Player rows, so seat rotation
+    resets nightly. This bridges weeks via LeaguePlayerLink. Bye pods are
+    excluded (they're stored as seat 1). Returns {} for non-league events.
+    """
+    if not tournament.league_id or not player_ids:
+        return {}
+    links = LeaguePlayerLink.query.filter(
+        LeaguePlayerLink.tournament_id == tournament.id,
+        LeaguePlayerLink.player_id.in_(player_ids)).all()
+    pid_to_lp = {l.player_id: l.league_player_id for l in links}
+    if not pid_to_lp:
+        return {}
+    other = LeaguePlayerLink.query.join(
+        Tournament, Tournament.id == LeaguePlayerLink.tournament_id).filter(
+        Tournament.league_id == tournament.league_id,
+        LeaguePlayerLink.tournament_id != tournament.id,
+        LeaguePlayerLink.league_player_id.in_(set(pid_to_lp.values()))).all()
+    old_pid_to_lp = {l.player_id: l.league_player_id for l in other}
+    lp_counts = {}
+    if old_pid_to_lp:
+        rows = db.session.query(PodAssignment.player_id, PodAssignment.seat_position).join(Pod).filter(
+            PodAssignment.player_id.in_(list(old_pid_to_lp)), Pod.is_bye.is_(False)).all()
+        for pid, seat in rows:
+            lp_counts.setdefault(old_pid_to_lp[pid], Counter())[seat] += 1
+    return {pid: lp_counts.get(lp, Counter()) for pid, lp in pid_to_lp.items()}
+
+
+def _assign_seats(pod_players, seat_hist, league_counts=None):
     """Assign seats respecting no-repeat-until-cycled constraint.
 
     Brute-force all seat permutations (max 4! = 24) and pick the one where
-    the most players get a seat they haven't had yet. Ties broken randomly.
+    the most players get a seat they haven't had yet. Among those, prefer the
+    seating that gives each player the seats they've had least across the
+    league season (prior weeks + tonight). Remaining ties broken randomly.
     """
     import random
     pod_size = len(pod_players)
@@ -660,7 +695,14 @@ def _assign_seats(pod_players, seat_hist):
         elif score == best_score:
             best_perms.append(perm)
 
-    chosen = random.choice(best_perms)
+    league_counts = league_counts or {}
+
+    def season_cost(perm):
+        return sum(league_counts.get(p.id, Counter())[s] + seat_hist.get(p.id, []).count(s)
+                   for p, s in zip(pod_players, perm))
+
+    low = min(season_cost(perm) for perm in best_perms)
+    chosen = random.choice([perm for perm in best_perms if season_cost(perm) == low])
     return list(zip(chosen, pod_players))
 
 
@@ -680,6 +722,7 @@ def create_round_and_pods(tournament, round_number, pod_assignments, bye_players
     if not constructed:
         all_player_ids = [p.id for pods in pod_assignments for p in pods]
         seat_hist = SeatHistory.bulk_seat_history(tournament.id, all_player_ids)
+        league_counts = _league_seat_counts(tournament, all_player_ids)
 
     # Create regular pods
     for pod_players in pod_assignments:
@@ -696,7 +739,7 @@ def create_round_and_pods(tournament, round_number, pod_assignments, bye_players
         if constructed:
             seated = list(enumerate(pod_players, 1))
         else:
-            seated = _assign_seats(pod_players, seat_hist)
+            seated = _assign_seats(pod_players, seat_hist, league_counts)
         for seat, player in seated:
             assignment = PodAssignment(
                 pod_id=pod.id,
