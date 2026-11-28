@@ -277,9 +277,9 @@ def test_points_with_completed_week(league):
     winner_lp = LeaguePlayer.query.get(lp_link.league_player_id)
 
     resp = handle_interaction(interaction('points', user_id=winner_lp.discord_user_id))
-    # 1 pod win (5) + 1 check-in (1) = 6
-    assert '6 league points' in content(resp)
-    assert '1 pod win (5 pts)' in content(resp)
+    # 1 pod win (3) + 1 check-in (1) = 4
+    assert '4 league points' in content(resp)
+    assert '1 pod win (3 pts)' in content(resp)
 
     # a non-winner: 0 wins + 1 check-in = 1
     loser_a = round_obj.pods.first().assignments.order_by('seat_position').all()[1]
@@ -305,11 +305,11 @@ def test_standings_new_formula(league):
     db.session.commit()
 
     standings = calculate_league_standings(league)
-    assert standings[0]['league_points'] == 6  # 1 win * 5 + 1 check-in
+    assert standings[0]['league_points'] == 4  # 1 win * 3 + 1 check-in
     assert all(s['league_points'] == 1 for s in standings[1:])  # check-in only
 
 
-def test_standings_draw_scores_a_point(league):
+def test_standings_draw_scores_zero(league):
     from app.services.league_service import calculate_league_standings
     t = create_week_tournament(league, 1)
     for uid in ['1', '2', '3', '4']:
@@ -328,7 +328,7 @@ def test_standings_draw_scores_a_point(league):
     for s in standings:
         assert s['draws'] == 1
         assert s['wins'] == 0 and s['losses'] == 0
-        assert s['league_points'] == 2  # 1 draw + 1 check-in
+        assert s['league_points'] == 1  # draw is 0 + 1 check-in
 
 
 def test_standings_commander_loss_is_not_a_draw(league):
@@ -348,7 +348,7 @@ def test_standings_commander_loss_is_not_a_draw(league):
     db.session.commit()
 
     standings = calculate_league_standings(league)
-    assert standings[0]['wins'] == 1 and standings[0]['league_points'] == 6
+    assert standings[0]['wins'] == 1 and standings[0]['league_points'] == 4
     for s in standings[1:]:
         assert s['draws'] == 0
         assert s['losses'] == 1
@@ -375,7 +375,7 @@ def test_standings_command(league):
     resp = handle_interaction(interaction('standings'))
     body = content(resp)
     assert 'Test League Standings' in body
-    assert '🥇' in body and '6 pts' in body and '1W' in body
+    assert '🥇' in body and '4 pts' in body and '1W' in body
 
 
 def test_pairings_payload_mentions_and_pods(league):

@@ -13,7 +13,7 @@ from app.models.league_player import LeaguePlayer
 from app.models.league_player_link import LeaguePlayerLink
 from app.models.player import Player
 from app.models.tournament import Tournament
-from app.services.league_service import get_or_create_league_player, add_player_to_week, \
+from app.services.league_service import LEAGUE_WIN_POINTS, LEAGUE_DRAW_POINTS, get_or_create_league_player, add_player_to_week, \
     calculate_league_standings
 
 API_BASE = 'https://discord.com/api/v10'
@@ -354,10 +354,10 @@ def _cmd_points(league, interaction):
     if not s:
         return _reply('No stats for you yet — check in and play a week first.', ephemeral=True)
 
-    parts = [f"{s['wins']} pod win{'s' if s['wins'] != 1 else ''} ({s['wins'] * 5} pts)",
+    parts = [f"{s['wins']} pod win{'s' if s['wins'] != 1 else ''} ({s['wins'] * LEAGUE_WIN_POINTS} pts)",
              f"{s['checkins']} check-in{'s' if s['checkins'] != 1 else ''} ({s['checkins']} pt{'s' if s['checkins'] != 1 else ''})"]
     if s['draws']:
-        parts.insert(1, f"{s['draws']} draw{'s' if s['draws'] != 1 else ''} ({s['draws']} pt{'s' if s['draws'] != 1 else ''})")
+        parts.insert(1, f"{s['draws']} draw{'s' if s['draws'] != 1 else ''} ({s['draws'] * LEAGUE_DRAW_POINTS} pts)")
     if s['late_join_pts']:
         parts.append(f"late-join bonus ({s['late_join_pts']} pts)")
     return _reply(f"🏆 **{lp.name}** — **{s['league_points']} league points**, "

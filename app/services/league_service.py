@@ -9,6 +9,9 @@ from app.models.pod import Pod
 from app.models.pod_assignment import PodAssignment
 from app.models.pairing_history import PairingHistory
 
+LEAGUE_WIN_POINTS = 3   # per pod win
+LEAGUE_DRAW_POINTS = 0  # per draw (check-in is always 1)
+
 
 def create_league(name, num_weeks, owner_id=None):
     league = League(name=name, num_weeks=num_weeks, owner_id=owner_id)
@@ -199,6 +202,7 @@ def _build_league_data(league):
                     'wins': stats['wins'],
                     'losses': stats['losses'],
                     'draws': stats['draws'],
+                    'pts': stats['wins'] * LEAGUE_WIN_POINTS + stats['draws'] * LEAGUE_DRAW_POINTS + 1,
                     'commander': player_obj.commander if player_obj else None,
                     'tournament_id': t.id,
                 }
@@ -248,8 +252,9 @@ def calculate_league_standings(league):
         # Late-join bonus points
         late_join_pts = max(0, lp.joined_week - 1)
 
-        # League points: 5 per pod win, 1 per draw, 1 per weekly check-in + late-join bonus
-        league_pts = (stats['wins'] * 5) + stats['draws'] + stats['checkins'] + late_join_pts
+        # League points: wins + draws at league rates, 1 per weekly check-in + late-join bonus
+        league_pts = (stats['wins'] * LEAGUE_WIN_POINTS) + (stats['draws'] * LEAGUE_DRAW_POINTS) \
+            + stats['checkins'] + late_join_pts
 
         standings.append({
             'league_player': lp,
@@ -289,7 +294,7 @@ def get_week_recap(league, week_number):
                 'week_wins': week_data['wins'],
                 'week_losses': week_data['losses'],
                 'week_draws': week_data['draws'],
-                'week_pts': (week_data['wins'] * 5) + week_data['draws'] + 1,  # 5/win + 1/draw + check-in point
+                'week_pts': week_data['pts'],
                 'commander': week_data['commander'],
                 'league_rank': s['rank'],
                 'league_points': s['league_points'],
