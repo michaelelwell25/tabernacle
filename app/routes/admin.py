@@ -79,3 +79,71 @@ def delete_invite(invite_id):
     db.session.commit()
     flash('Invite deleted.', 'success')
     return redirect(url_for('admin.dashboard'))
+
+
+# --- Design lab (admin-only UI direction preview; touches no real page) ------
+
+_LAB_VARIANTS = {
+    'a': ('House polish', 'Your dark theme, Inter and gold, with gold reserved for the one thing that matters on each screen'),
+    'b': ('Tournament program', 'Warm dark, serif page titles, ember accent, like a printed event bracket'),
+    'c': ('Scoreboard', 'Ink dark, mono figures, teal accent, seats as keycaps, built to read on a TV'),
+}
+
+_LAB_SNAPSHOT = {
+    'league': {'name': 'Resistance CEDH league', 'weeks': 6, 'weeks_done': 6, 'status': 'Completed', 'players': 23},
+    'standings': [
+        (1, 'AngelCypher', 30, 8, 9, 1, .444, .233, 6, 0), (2, 'Wilderness Reclamations', 26, 7, 6, 2, .467, .220, 5, 0),
+        (3, 'gah_baye', 21, 5, 10, 3, .278, .234, 6, 0), (4, 'Lem-Shane', 18, 4, 13, 0, .235, .249, 6, 0),
+        (5, 'AMCoffee', 15, 3, 12, 2, .176, .269, 6, 0), (6, 'Nybar', 13, 3, 6, 2, .273, .210, 4, 0),
+        (7, 'Jordan L.', 12, 3, 0, 0, 1.0, .270, 1, 2), (8, 'DJRketcher', 11, 2, 12, 1, .133, .263, 5, 0),
+        (9, 'Ian Berg', 9, 2, 6, 1, .222, .245, 3, 0), (10, 'Paradigm', 6, 1, 7, 1, .111, .279, 3, 0),
+    ],
+    'round': {'label': 'Week 5 · Round 1', 'pods': [
+        {'table': 1, 'bye': False, 'draw': False, 'seats': [('AngelCypher', True), ('gah_baye', False), ('Lem-Shane', False), ('Jason S', False)]},
+        {'table': 2, 'bye': False, 'draw': False, 'seats': [('Paradigm', False), ('lichking4390', False), ('Wilderness Reclamations', True), ('Nybar', False)]},
+        {'table': 3, 'bye': True, 'draw': False, 'seats': [('AMCoffee', False)]},
+    ]},
+}
+
+
+def _lab_live_data():
+    from app.models.round import Round
+    from app.services.league_service import calculate_league_standings
+    league = League.query.order_by(League.id.desc()).first()
+    if not league:
+        return None
+    st = calculate_league_standings(league)
+    weeks = Tournament.query.filter_by(league_id=league.id).order_by(Tournament.week_number.desc()).all()
+    done = sum(1 for t in weeks if t.status == 'completed')
+    rnd = None
+    for t in weeks:
+        rnd = Round.query.filter_by(tournament_id=t.id, is_playoff=False).order_by(Round.round_number.desc()).first()
+        if rnd:
+            rnd_label = f'Week {t.week_number} · Round {rnd.round_number}'
+            break
+    pods = []
+    if rnd:
+        for pod in rnd.pods.order_by('pod_number'):
+            asg = pod.assignments.order_by('seat_position').all()
+            won = [a.placement == 1 for a in asg]
+            pods.append({'table': pod.table_number or pod.pod_number, 'bye': pod.is_bye,
+                         'draw': pod.status == 'completed' and not pod.is_bye and not any(won),
+                         'seats': [(a.player.name, w) for a, w in zip(asg, won)]})
+    return {
+        'league': {'name': league.name, 'weeks': league.num_weeks, 'weeks_done': done,
+                   'status': 'Completed' if done and done == league.num_weeks else 'In progress',
+                   'players': len(st)},
+        'standings': [(s['rank'], s['league_player'].name, s['league_points'], s['wins'], s['losses'], s['draws'],
+                       s['win_pct'], s['opp_win_pct'], s['weeks_played'], s['late_join_pts'])
+                      for s in st if s['total_matches'] or s['checkins']][:10],
+        'round': {'label': rnd_label, 'pods': pods} if rnd else None,
+    }
+
+
+@bp.route('/design-lab')
+def design_lab():
+    v = request.args.get('v', 'a')
+    if v not in _LAB_VARIANTS:
+        v = 'a'
+    data = _lab_live_data() or _LAB_SNAPSHOT
+    return render_template('admin/design_lab.html', v=v, variants=_LAB_VARIANTS, **data)

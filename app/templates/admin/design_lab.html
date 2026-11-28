@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design lab · {{ variants[v][0] }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Design lab. Direction pass after unslop by Damir Sokolovsky (@heydamir), CC BY 4.0 */
+:root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* A. House polish: existing ink-graphite + gold, gold used sparingly */
+.v-a {
+  --deep: #0b0d12; --bg: #0f1117; --card: #161821; --raised: #1e2029;
+  --line: rgba(236, 236, 241, 0.08); --line-strong: rgba(236, 236, 241, 0.14);
+  --text: #ececf1; --text-2: #a5a5b4; --text-3: #7d7d90;
+  --accent: #e5b83a; --accent-ink: #e5b83a; --on-accent: #1a1404;
+  --ui: 'Inter', system-ui, sans-serif; --title: var(--ui); --num: var(--ui);
+  --title-size: 32px; --title-weight: 500;
+}
+/* B. Tournament program: warm dark, serif titles, ember accent */
+.v-b {
+  --deep: #12110f; --bg: #161513; --card: #1c1a18; --raised: #262421;
+  --line: rgba(239, 233, 222, 0.08); --line-strong: rgba(239, 233, 222, 0.14);
+  --text: #efe9de; --text-2: #aaa398; --text-3: #8a847a;
+  --accent: #e2834a; --accent-ink: #e98f58; --on-accent: #1c0f06;
+  --ui: 'Instrument Sans', system-ui, sans-serif; --title: 'Newsreader', Georgia, serif; --num: var(--ui);
+  --title-size: 40px; --title-weight: 400;
+}
+/* C. Scoreboard: ink dark, mono figures, teal accent */
+.v-c {
+  --deep: #07080d; --bg: #0b0d14; --card: #11141c; --raised: #1a1e28;
+  --line: rgba(238, 240, 245, 0.08); --line-strong: rgba(238, 240, 245, 0.14);
+  --text: #eef0f5; --text-2: #a3a9b8; --text-3: #7a8296;
+  --accent: #3cc8b4; --accent-ink: #4fd6c2; --on-accent: #04130f;
+  --ui: 'Geist', system-ui, sans-serif; --title: var(--ui); --num: 'Geist Mono', ui-monospace, monospace;
+  --title-size: 32px; --title-weight: 500;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: 400 14px/20px var(--ui); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+
+/* Lab switcher: not part of the design */
+.lab { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 24px; background: #fff; color: #171717;
+       font: 400 13px/20px system-ui, sans-serif; border-bottom: 1px solid #e5e5e5; }
+.lab b { font-weight: 600; }
+.lab .opts { display: flex; gap: 4px; }
+.lab .opts a { padding: 4px 10px; border-radius: 6px; color: #525252; }
+.lab .opts a:hover { background: #f4f4f5; }
+.lab .opts a.on { background: #171717; color: #fff; }
+.lab .note { color: #737373; }
+.lab .back { margin-left: auto; color: #525252; }
+
+/* App chrome */
+.nav { height: 56px; display: flex; align-items: center; gap: 32px; padding: 0 32px; background: var(--deep); border-bottom: 1px solid var(--line); }
+.logo { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.v-b .logo { font-family: var(--title); font-size: 20px; font-weight: 500; }
+.nav-links { display: flex; gap: 4px; }
+.nav-links a { padding: 6px 12px; border-radius: 8px; color: var(--text-2); transition: color 150ms var(--ease), background-color 150ms var(--ease); }
+.nav-links a:hover { color: var(--text); background: var(--raised); }
+.nav-links a.on { color: var(--text); background: var(--raised); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
+.nav-user { margin-left: auto; color: var(--text-2); }
+
+.page { max-width: 1440px; margin: 0 auto; padding: 32px; }
+.crumbs { display: flex; gap: 8px; color: var(--text-3); font-size: 13px; }
+.crumbs a:hover { color: var(--text-2); }
+.head { margin: 12px 0 32px; }
+h1 { font: var(--title-weight) var(--title-size)/1.15 var(--title); letter-spacing: -0.01em; }
+.meta { margin-top: 8px; color: var(--text-2); }
+.meta .dot { margin: 0 8px; color: var(--text-3); }
+
+/* Stat row: label, figure, comparison */
+.stats { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; }
+.stat .label { color: var(--text-2); font-size: 13px; }
+.stat .fig { margin-top: 8px; font: 500 30px/1 var(--num); font-variant-numeric: tabular-nums; }
+.stat .fig.name { font-family: var(--ui); font-size: 24px; line-height: 30px; }
+.v-b .stat .fig.name { font-family: var(--title); font-size: 28px; font-weight: 400; }
+.stat .sub { margin-top: 8px; color: var(--text-3); font-size: 13px; }
+.stat .sub em { font-style: normal; color: var(--accent-ink); }
+
+/* Main grid: wide standings, narrow round */
+.grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); gap: 24px; align-items: start; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 20px 24px 16px; }
+h2 { font-size: 16px; line-height: 24px; font-weight: 500; }
+.v-b h2 { font-family: var(--title); font-size: 22px; font-weight: 400; }
+.panel-head .hint { color: var(--text-3); font-size: 13px; }
+
+/* Standings */
+table { width: 100%; border-collapse: collapse; }
+th { padding: 8px 12px; text-align: right; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--text-3); border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 0 12px; height: 44px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; font-family: var(--num); font-variant-numeric: tabular-nums; color: var(--text-2); }
+th:first-child, td:first-child { padding-left: 24px; }
+th:last-child, td:last-child { padding-right: 24px; }
+tr:last-child td { border-bottom: 0; }
+th.l, td.l { text-align: left; }
+td.rank { width: 48px; color: var(--text-3); }
+td.player { font-family: var(--ui); color: var(--text); font-weight: 500; }
+td.pts { color: var(--text); font-weight: 500; }
+tbody tr { transition: background-color 150ms var(--ease); }
+tbody tr:hover { background: var(--raised); }
+tr.lead td.pts { color: var(--accent-ink); }
+.late { color: var(--text-3); font-size: 12px; font-weight: 400; margin-left: 8px; }
+td.pts .p { display: inline-block; min-width: 2ch; text-align: right; }
+/* B: printed leaderboard, a heavier rule under the podium */
+.v-b tr.podium-end td { border-bottom-color: var(--line-strong); }
+.v-b td.rank { font-family: var(--title); font-size: 16px; }
+/* C: share-of-leader bar behind points */
+.bar { display: none; }
+.v-c .bar { display: inline-block; vertical-align: middle; width: 64px; height: 4px; margin-right: 12px; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
+.v-c .bar i { display: block; height: 100%; background: var(--text-3); border-radius: 2px; }
+.v-c tr.lead .bar i { background: var(--accent); }
+
+/* Round */
+.pods { display: grid; gap: 12px; padding: 0 16px 16px; }
+.pod { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.pod-head { display: flex; justify-content: space-between; padding: 8px 12px; font-size: 13px; }
+.pod-head .t { color: var(--text); font-weight: 500; }
+.pod-head .s { color: var(--text-3); }
+.seat { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; border-radius: 8px; color: var(--text-2); }
+.seat.won { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
+.seat .won-tag { margin-left: auto; font-size: 12px; color: var(--accent-ink); }
+/* Signature: the seat number */
+.sn { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line-strong);
+      font: 500 11px/1 var(--num); font-variant-numeric: tabular-nums; color: var(--text-3); }
+.v-b .sn { border-radius: 4px; font-family: var(--title); font-size: 13px; font-weight: 500; }
+.v-c .sn { width: 22px; height: 22px; border-radius: 5px; background: var(--raised); border: 1px solid var(--line-strong); border-bottom-width: 2px; color: var(--text-2); }
+.seat.won .sn { color: var(--text); border-color: var(--accent); }
+.seat.bye-note { height: 20px; margin-bottom: 8px; color: var(--text-3); font-size: 13px; }
+.seat.bye-note .sn { height: 0; border: 0; }
+.draw-note { padding: 4px 12px 10px; color: var(--text-3); font-size: 13px; }
+
+.actions { display: flex; gap: 8px; padding: 0 16px 16px; }
+.btn { height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent; font: 500 14px/1 var(--ui); cursor: pointer;
+       transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 120ms var(--ease); }
+.btn:active { transform: scale(0.98); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); }
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-secondary { background: var(--raised); color: var(--text); border-color: var(--line-strong); }
+.btn-secondary:hover { background: var(--card); }
+
+@media (max-width: 1040px) {
+  .grid { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stats .stat:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .page { padding: 20px 16px; }
+  .nav { padding: 0 16px; gap: 16px; }
+  .nav-links a:not(.on), .nav-user { display: none; }
+  h1 { font-size: calc(var(--title-size) * 0.8); }
+  .hide-sm { display: none; }
+  th:first-child, td:first-child { padding-left: 16px; }
+  th:last-child, td:last-child { padding-right: 16px; }
+  .v-c .bar { width: 32px; margin-right: 8px; }
+}
+</style>
+</head>
+<body class="v-{{ v }}">
+
+<div class="lab">
+  <b>Design lab</b>
+  <div class="opts">
+    {% for key, (name, _) in variants.items() %}
+    <a href="?v={{ key }}" class="{{ 'on' if key == v }}">{{ key|upper }} · {{ name }}</a>
+    {% endfor %}
+  </div>
+  <span class="note">{{ variants[v][1] }}</span>
+  <a class="back" href="{{ url_for('admin.dashboard') }}">Back to admin</a>
+</div>
+
+<header class="nav">
+  <a class="logo" href="#">Tabernacle</a>
+  <nav class="nav-links">
+    <a href="#">Tournaments</a>
+    <a href="#" class="on">Leagues</a>
+    <a href="#">Admin</a>
+  </nav>
+  <span class="nav-user">Mikey</span>
+</header>
+
+<main class="page">
+  <nav class="crumbs"><a href="#">Leagues</a><span>/</span><span>{{ league.name }}</span></nav>
+  <div class="head">
+    <h1>{{ league.name }}</h1>
+    <p class="meta">{{ league.weeks }} weeks<span class="dot">·</span>{{ league.status }}<span class="dot">·</span>{{ league.players }} players</p>
+  </div>
+
+  {% set top = standings[0] if standings else None %}
+  {% set second = standings[1] if standings|length > 1 else None %}
+  <section class="stats">
+    <div class="stat">
+      <div class="label">Leader</div>
+      <div class="fig name">{{ top[1] if top else '—' }}</div>
+      <div class="sub">{% if top %}<em class="num">{{ top[2] }} points</em>{% if second %}, {{ top[2] - second[2] }} ahead of {{ second[1] }}{% endif %}{% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Players</div>
+      <div class="fig">{{ league.players }}</div>
+      <div class="sub">{{ standings|length }} shown in the top table</div>
+    </div>
+    <div class="stat">
+      <div class="label">Weeks played</div>
+      <div class="fig">{{ league.weeks_done }}<span style="color:var(--text-3)"> / {{ league.weeks }}</span></div>
+      <div class="sub">3 points a win, 1 a check-in</div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Standings</h2>
+        <span class="hint">Ties go to more wins</span>
+      </div>
+      <table>
+        <thead><tr>
+          <th class="l">#</th><th class="l">Player</th><th>Points</th><th>W–L–D</th><th>Win %</th>
+          <th class="hide-sm">Opp. win %</th><th class="hide-sm">Weeks</th>
+        </tr></thead>
+        <tbody>
+        {% for rank, name, pts, w, l, d, wp, owp, weeks, late in standings %}
+          <tr class="{{ 'lead' if loop.first }} {{ 'podium-end' if loop.index == 3 }}">
+            <td class="l rank">{{ rank }}</td>
+            <td class="l player">{{ name }}{% if late %}<span class="late">+{{ late }} late</span>{% endif %}</td>
+            <td class="pts"><span class="bar"><i style="width: {{ (100 * pts / top[2]) | round | int if top and top[2] else 0 }}%"></i></span><span class="p">{{ pts }}</span></td>
+            <td>{{ w }}–{{ l }}–{{ d }}</td>
+            <td>{{ '%.0f' % (wp * 100) }}%</td>
+            <td class="hide-sm">{{ '%.0f' % (owp * 100) }}%</td>
+            <td class="hide-sm">{{ weeks }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    {% if round %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Latest round</h2>
+        <span class="hint">{{ round.label }}</span>
+      </div>
+      <div class="pods">
+        {% for pod in round.pods %}
+        <div class="pod">
+          <div class="pod-head">
+            <span class="t">Table {{ pod.table }}</span>
+            <span class="s">{% if pod.bye %}Bye{% elif pod.draw %}Draw{% elif pod.seats|selectattr(1)|list %}Done{% else %}Playing{% endif %}</span>
+          </div>
+          {% for name, won in pod.seats %}
+          <div class="seat {{ 'won' if won }}">
+            {% if not pod.bye %}<span class="sn">{{ loop.index }}</span>{% else %}<span class="sn" style="visibility:hidden"></span>{% endif %}
+            <span>{{ name }}</span>
+            {% if won %}<span class="won-tag">Won</span>{% endif %}
+          </div>
+          {% endfor %}
+          {% if pod.bye %}<div class="seat bye-note"><span class="sn" style="visibility:hidden"></span><span>Counts as a win</span></div>{% endif %}
+          {% if pod.draw %}<div class="draw-note">Draw, no league points</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" type="button">Next round</button>
+        <button class="btn btn-secondary" type="button">Post to Discord</button>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</main>
+</body>
+</html>
