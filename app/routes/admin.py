@@ -106,10 +106,14 @@ _LAB_SNAPSHOT = {
 }
 
 
-def _lab_live_data():
+def _lab_live_data(league_id=None):
     from app.models.round import Round
     from app.services.league_service import calculate_league_standings
-    league = League.query.order_by(League.id.desc()).first()
+    if league_id:
+        league = League.query.get(league_id)
+    else:  # newest league that has finished at least one week
+        league = League.query.join(Tournament, Tournament.league_id == League.id).filter(
+            Tournament.status == 'completed').order_by(League.id.desc()).first()
     if not league:
         return None
     st = calculate_league_standings(league)
@@ -145,5 +149,5 @@ def design_lab():
     v = request.args.get('v', 'a')
     if v not in _LAB_VARIANTS:
         v = 'a'
-    data = _lab_live_data() or _LAB_SNAPSHOT
+    data = _lab_live_data(request.args.get('league', type=int)) or _LAB_SNAPSHOT
     return render_template('admin/design_lab.html', v=v, variants=_LAB_VARIANTS, **data)

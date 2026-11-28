@@ -168,7 +168,7 @@ td.pts .p { display: inline-block; min-width: 2ch; text-align: right; }
   <b>Design lab</b>
   <div class="opts">
     {% for key, (name, _) in variants.items() %}
-    <a href="?v={{ key }}" class="{{ 'on' if key == v }}">{{ key|upper }} · {{ name }}</a>
+    <a href="?v={{ key }}{% if request.args.league %}&league={{ request.args.league }}{% endif %}" class="{{ 'on' if key == v }}">{{ key|upper }} · {{ name }}</a>
     {% endfor %}
   </div>
   <span class="note">{{ variants[v][1] }}</span>

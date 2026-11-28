@@ -41,3 +41,16 @@ def test_admin_sees_each_variant(client_for, v):
 
 def test_player_is_forbidden(client_for):
     assert client_for('player').get('/admin/design-lab').status_code == 403
+
+
+def test_defaults_to_league_with_completed_weeks(client_for):
+    from flask import current_app
+    from app.services.league_service import create_league, create_week_tournament
+    c = client_for('admin')
+    with c.application.app_context():
+        done = create_league('Finished Season', num_weeks=2)
+        create_week_tournament(done, 1).status = 'completed'
+        create_league('Brand New Season', num_weeks=6)  # newer, nothing played
+        db.session.commit()
+    body = c.get('/admin/design-lab').data
+    assert b'Finished Season' in body and b'Brand New Season' not in body
