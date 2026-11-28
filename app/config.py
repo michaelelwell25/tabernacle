@@ -33,11 +33,15 @@ class ProductionConfig(Config):
     DEBUG = False
     SQLALCHEMY_ECHO = False
 
-    # Render uses postgres:// but SQLAlchemy needs postgresql://
+    # Hosts hand out postgres:// or postgresql://. Pin the psycopg2 driver
+    # explicitly: SQLAlchemy 2.1 defaults postgresql:// to psycopg (v3), which
+    # isn't installed, and the app dies at boot.
     _db_url = os.environ.get('DATABASE_URL') or \
         'sqlite:///' + os.path.join(os.path.dirname(basedir), 'tournament.db')
-    SQLALCHEMY_DATABASE_URI = _db_url.replace('postgres://', 'postgresql://', 1) \
-        if _db_url.startswith('postgres://') else _db_url
+    for _prefix in ('postgres://', 'postgresql://'):
+        if _db_url.startswith(_prefix):
+            _db_url = 'postgresql+psycopg2://' + _db_url[len(_prefix):]
+    SQLALCHEMY_DATABASE_URI = _db_url
 
 
 class TestingConfig(Config):
